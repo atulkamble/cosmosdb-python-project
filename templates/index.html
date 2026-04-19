@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- CRUD Tabs -->
+<div class="card-glass p-4">
+    <ul class="nav nav-pills justify-content-center mb-4" id="crudTabs" role="tablist">
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link active" id="list-tab" data-bs-toggle="pill" data-bs-target="#listPane" type="button" role="tab">
+                <i class="bi bi-list-ul me-1"></i>Browse
+            </button>
+        </li>
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link" id="create-tab" data-bs-toggle="pill" data-bs-target="#createPane" type="button" role="tab">
+                <i class="bi bi-plus-circle me-1"></i>Create
+            </button>
+        </li>
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link" id="read-tab" data-bs-toggle="pill" data-bs-target="#readPane" type="button" role="tab">
+                <i class="bi bi-search me-1"></i>Read
+            </button>
+        </li>
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link" id="update-tab" data-bs-toggle="pill" data-bs-target="#updatePane" type="button" role="tab">
+                <i class="bi bi-pencil-square me-1"></i>Update
+            </button>
+        </li>
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link" id="delete-tab" data-bs-toggle="pill" data-bs-target="#deletePane" type="button" role="tab">
+                <i class="bi bi-trash3 me-1"></i>Delete
+            </button>
+        </li>
+        <li class="nav-item mx-1" role="presentation">
+            <button class="nav-link" id="demo-tab" data-bs-toggle="pill" data-bs-target="#demoPane" type="button" role="tab">
+                <i class="bi bi-terminal me-1"></i>Demo
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="crudTabContent">
+
+        <!-- ===== BROWSE / LIST ===== -->
+        <div class="tab-pane fade show active" id="listPane" role="tabpanel">
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="filterCategory" placeholder="Filter by category (optional)">
+                </div>
+                <div class="col-md-4 d-grid">
+                    <button class="btn btn-accent" id="btnList"><i class="bi bi-arrow-repeat me-1"></i>Load Items</button>
+                </div>
+            </div>
+            <div id="listSpinner" class="text-center d-none py-4"><div class="spinner-border spinner-accent"></div></div>
+            <div class="table-responsive">
+                <table class="table table-dark-custom align-middle" id="itemsTable">
+                    <thead>
+                        <tr><th>ID</th><th>Name</th><th>Category</th><th>Qty</th><th>Sale</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="itemsBody"></tbody>
+                </table>
+            </div>
+            <p id="emptyMsg" class="text-center text-secondary d-none py-3">No items found. Create one to get started!</p>
+        </div>
+
+        <!-- ===== CREATE ===== -->
+        <div class="tab-pane fade" id="createPane" role="tabpanel">
+            <form id="createForm" class="row g-3" autocomplete="off">
+                <div class="col-md-6">
+                    <label class="form-label">Item ID <small class="text-secondary">(auto-generated if blank)</small></label>
+                    <input type="text" class="form-control" id="createId" placeholder="Leave blank for auto-UUID">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Category <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="createCategory" placeholder="e.g. gear-surf-surfboards" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="createName" placeholder="Product name" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" class="form-control" id="createQty" value="0" min="0">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="createSale">
+                        <label class="form-check-label" for="createSale">On Sale</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-accent"><i class="bi bi-plus-lg me-1"></i>Create Item</button>
+                </div>
+            </form>
+            <div id="createResult" class="result-card p-3 mt-3 d-none"><pre class="mb-0 text-light"></pre></div>
+        </div>
+
+        <!-- ===== READ ===== -->
+        <div class="tab-pane fade" id="readPane" role="tabpanel">
+            <form id="readForm" class="row g-3" autocomplete="off">
+                <div class="col-md-6">
+                    <label class="form-label">Item ID <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="readId" placeholder="Item UUID" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Partition Key (category) <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="readPartition" placeholder="e.g. gear-surf-surfboards" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-accent"><i class="bi bi-search me-1"></i>Read Item</button>
+                </div>
+            </form>
+            <div id="readResult" class="result-card p-3 mt-3 d-none"><pre class="mb-0 text-light"></pre></div>
+        </div>
+
+        <!-- ===== UPDATE ===== -->
+        <div class="tab-pane fade" id="updatePane" role="tabpanel">
+            <p class="text-secondary mb-3"><i class="bi bi-info-circle me-1"></i>First load an item, then modify the fields below.</p>
+            <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                    <input type="text" class="form-control" id="updateLoadId" placeholder="Item ID to load">
+                </div>
+                <div class="col-md-5">
+                    <input type="text" class="form-control" id="updateLoadPartition" placeholder="Partition Key (category)">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-outline-accent" id="btnLoadForUpdate"><i class="bi bi-download me-1"></i>Load</button>
+                </div>
+            </div>
+            <form id="updateForm" class="row g-3 d-none" autocomplete="off">
+                <div class="col-md-6">
+                    <label class="form-label">Item ID</label>
+                    <input type="text" class="form-control" id="updateId" readonly>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Category <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="updateCategory" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="updateName" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" class="form-control" id="updateQty" min="0">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="updateSale">
+                        <label class="form-check-label" for="updateSale">On Sale</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-accent"><i class="bi bi-save me-1"></i>Save Changes</button>
+                </div>
+            </form>
+            <div id="updateResult" class="result-card p-3 mt-3 d-none"><pre class="mb-0 text-light"></pre></div>
+        </div>
+
+        <!-- ===== DELETE ===== -->
+        <div class="tab-pane fade" id="deletePane" role="tabpanel">
+            <form id="deleteForm" class="row g-3" autocomplete="off">
+                <div class="col-md-6">
+                    <label class="form-label">Item ID <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="deleteId" placeholder="Item UUID" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Partition Key (category) <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="deletePartition" placeholder="e.g. gear-surf-surfboards" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-danger rounded-3"><i class="bi bi-trash3 me-1"></i>Delete Item</button>
+                </div>
+            </form>
+            <div id="deleteResult" class="result-card p-3 mt-3 d-none"><pre class="mb-0 text-light"></pre></div>
+        </div>
+
+        <!-- ===== DEMO (original) ===== -->
+        <div class="tab-pane fade" id="demoPane" role="tabpanel">
+            <pre id="console" class="result-card p-3 text-light"></pre>
+            <div class="d-flex justify-content-center gap-2 mt-3">
+                <button id="runAgainButton" class="btn btn-accent">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Run Demo
+                </button>
+                <a href="https://learn.microsoft.com/azure/cosmos-db/nosql/quickstart-python" class="btn btn-outline-accent" target="_blank">
+                    <i class="bi bi-book me-1"></i>Docs
+                </a>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script type="text/javascript">
+$(function() {
+
+    /* ---------- Socket.IO (Demo tab) ---------- */
+    var socket = io('/cosmos-db-nosql', { transports: ['websocket', 'polling'] });
+    socket.on('connect', function(){});
+    socket.on('new_message', function(data) {
+        $('#console').append(data.message + '\n');
+    });
+    $('#runAgainButton').click(function() {
+        $('#console').empty();
+        socket.emit('start', {});
+    });
+
+    /* ---------- helpers ---------- */
+    function api(method, url, data) {
+        return $.ajax({
+            url: url,
+            method: method,
+            contentType: 'application/json',
+            data: data ? JSON.stringify(data) : undefined
+        });
+    }
+
+    function showResult(selector, obj) {
+        $(selector).removeClass('d-none').find('pre').text(JSON.stringify(obj, null, 2));
+    }
+
+    /* ---------- BROWSE ---------- */
+    function loadItems() {
+        var cat = $('#filterCategory').val().trim();
+        var url = '/api/items' + (cat ? '?category=' + encodeURIComponent(cat) : '');
+        $('#listSpinner').removeClass('d-none');
+        $('#emptyMsg').addClass('d-none');
+        api('GET', url).done(function(res) {
+            var body = $('#itemsBody').empty();
+            if (!res.items || res.items.length === 0) {
+                $('#emptyMsg').removeClass('d-none');
+            } else {
+                res.items.forEach(function(item) {
+                    var saleBadge = item.sale
+                        ? '<span class="badge badge-sale">On Sale</span>'
+                        : '<span class="badge badge-no-sale">No</span>';
+                    body.append(
+                        '<tr>' +
+                        '<td><code class="text-info">' + (item.id || '').substring(0,12) + '…</code></td>' +
+                        '<td>' + (item.name || '-') + '</td>' +
+                        '<td><span class="badge bg-secondary">' + (item.category || '-') + '</span></td>' +
+                        '<td>' + (item.quantity ?? '-') + '</td>' +
+                        '<td>' + saleBadge + '</td>' +
+                        '<td>' +
+                            '<button class="btn btn-sm btn-outline-accent me-1 btn-edit" data-id="' + item.id + '" data-cat="' + item.category + '"><i class="bi bi-pencil"></i></button>' +
+                            '<button class="btn btn-sm btn-outline-danger btn-del" data-id="' + item.id + '" data-cat="' + item.category + '"><i class="bi bi-trash3"></i></button>' +
+                        '</td>' +
+                        '</tr>'
+                    );
+                });
+            }
+        }).fail(function(xhr) {
+            showToast('Error loading items: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+        }).always(function() {
+            $('#listSpinner').addClass('d-none');
+        });
+    }
+
+    $('#btnList').click(loadItems);
+    loadItems();
+
+    /* inline actions from table */
+    $(document).on('click', '.btn-edit', function() {
+        var id = $(this).data('id'), cat = $(this).data('cat');
+        $('#updateLoadId').val(id);
+        $('#updateLoadPartition').val(cat);
+        $('#update-tab').tab('show');
+        $('#btnLoadForUpdate').click();
+    });
+    $(document).on('click', '.btn-del', function() {
+        var id = $(this).data('id'), cat = $(this).data('cat');
+        $('#deleteId').val(id);
+        $('#deletePartition').val(cat);
+        $('#delete-tab').tab('show');
+    });
+
+    /* ---------- CREATE ---------- */
+    $('#createForm').on('submit', function(e) {
+        e.preventDefault();
+        var item = {
+            category: $('#createCategory').val().trim(),
+            name: $('#createName').val().trim(),
+            quantity: parseInt($('#createQty').val()) || 0,
+            sale: $('#createSale').is(':checked')
+        };
+        var id = $('#createId').val().trim();
+        if (id) item.id = id;
+
+        api('POST', '/api/items', item).done(function(res) {
+            showResult('#createResult', res.item);
+            showToast('Item created successfully!', 'success');
+            $('#createForm')[0].reset();
+            loadItems();
+        }).fail(function(xhr) {
+            showToast('Create failed: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+        });
+    });
+
+    /* ---------- READ ---------- */
+    $('#readForm').on('submit', function(e) {
+        e.preventDefault();
+        var id = $('#readId').val().trim();
+        var pk = $('#readPartition').val().trim();
+        api('GET', '/api/items/' + encodeURIComponent(id) + '?partitionKey=' + encodeURIComponent(pk))
+            .done(function(res) {
+                showResult('#readResult', res.item);
+            }).fail(function(xhr) {
+                showToast('Read failed: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+                $('#readResult').addClass('d-none');
+            });
+    });
+
+    /* ---------- UPDATE ---------- */
+    $('#btnLoadForUpdate').click(function() {
+        var id = $('#updateLoadId').val().trim();
+        var pk = $('#updateLoadPartition').val().trim();
+        if (!id || !pk) { showToast('Provide Item ID and Partition Key', 'warning'); return; }
+        api('GET', '/api/items/' + encodeURIComponent(id) + '?partitionKey=' + encodeURIComponent(pk))
+            .done(function(res) {
+                var item = res.item;
+                $('#updateId').val(item.id);
+                $('#updateCategory').val(item.category);
+                $('#updateName').val(item.name);
+                $('#updateQty').val(item.quantity);
+                $('#updateSale').prop('checked', !!item.sale);
+                $('#updateForm').removeClass('d-none');
+            }).fail(function(xhr) {
+                showToast('Item not found: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+            });
+    });
+
+    $('#updateForm').on('submit', function(e) {
+        e.preventDefault();
+        var item = {
+            id: $('#updateId').val(),
+            category: $('#updateCategory').val().trim(),
+            name: $('#updateName').val().trim(),
+            quantity: parseInt($('#updateQty').val()) || 0,
+            sale: $('#updateSale').is(':checked')
+        };
+        api('PUT', '/api/items/' + encodeURIComponent(item.id), item).done(function(res) {
+            showResult('#updateResult', res.item);
+            showToast('Item updated!', 'success');
+            loadItems();
+        }).fail(function(xhr) {
+            showToast('Update failed: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+        });
+    });
+
+    /* ---------- DELETE ---------- */
+    $('#deleteForm').on('submit', function(e) {
+        e.preventDefault();
+        var id = $('#deleteId').val().trim();
+        var pk = $('#deletePartition').val().trim();
+        if (!confirm('Delete item ' + id + '?')) return;
+        api('DELETE', '/api/items/' + encodeURIComponent(id) + '?partitionKey=' + encodeURIComponent(pk))
+            .done(function(res) {
+                showResult('#deleteResult', res);
+                showToast('Item deleted!', 'success');
+                $('#deleteForm')[0].reset();
+                loadItems();
+            }).fail(function(xhr) {
+                showToast('Delete failed: ' + (xhr.responseJSON?.error || 'unknown'), 'danger');
+            });
+    });
+});
+</script>
+{% endblock %}
